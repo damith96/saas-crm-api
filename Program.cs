@@ -7,6 +7,8 @@ using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.IdentityModel.Tokens;
 using System.Text;
 using VertexCRM.Filters;
+using Microsoft.AspNetCore.Identity;
+using VertexCRM.Entities;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -82,6 +84,26 @@ builder.Services.AddAuthorization(options =>
 });
 
 var app = builder.Build();
+
+// Apply pending EF Core migrations
+using (var scope = app.Services.CreateScope())
+{
+    var dbContext = scope.ServiceProvider
+        .GetRequiredService<ApplicationDbContext>();
+
+    try
+    {
+        await dbContext.Database.MigrateAsync();
+        var dbInitializer = new DbInitializer(dbContext, new PasswordHasher<User>());
+        await dbInitializer.Seed();
+
+    }
+    catch (System.Exception)
+    {
+
+        throw;
+    }
+}
 
 // Configure the HTTP request pipeline.
 app.UseMiddleware<GlobalExceptionMiddleware>();
