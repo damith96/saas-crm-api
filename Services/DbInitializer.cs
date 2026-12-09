@@ -11,10 +11,10 @@ public class DbInitializer
     private readonly ApplicationDbContext _dbContext;
     private readonly IPasswordHasher<User> _passwordHasher;
 
-    public DbInitializer(ApplicationDbContext dbContext, IPasswordHasher<User> passwordHasher)
+    public DbInitializer(ApplicationDbContext dbContext)
     {
         _dbContext = dbContext;
-        _passwordHasher = passwordHasher;
+        _passwordHasher = new PasswordHasher<User>();
     }
 
     public async Task Seed()

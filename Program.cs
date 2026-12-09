@@ -85,23 +85,27 @@ builder.Services.AddAuthorization(options =>
 
 var app = builder.Build();
 
-// Apply pending EF Core migrations
+// Apply pending migrations and initialize the database
 using (var scope = app.Services.CreateScope())
 {
-    var dbContext = scope.ServiceProvider
-        .GetRequiredService<ApplicationDbContext>();
+    var services = scope.ServiceProvider;
+    var dbContext = services.GetRequiredService<ApplicationDbContext>();
+    var logger = services.GetRequiredService<ILogger<Program>>();
 
     try
     {
         await dbContext.Database.MigrateAsync();
-        var dbInitializer = new DbInitializer(dbContext, new PasswordHasher<User>());
-        await dbInitializer.Seed();
+        logger.LogInformation("Database Migrations completed successfully");
 
+        var dbInitializer = new DbInitializer(dbContext);
+        await dbInitializer.Seed();
+        logger.LogInformation("Initial data seeding completed.");
     }
-    catch (System.Exception)
+    catch (Exception ex)
     {
 
-        throw;
+        logger.LogError(ex, "An error occurred during database initialization.");
+        throw; // Re-throw to prevent application startup if migrations fail
     }
 }
 
