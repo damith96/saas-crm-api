@@ -77,7 +77,7 @@ builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
 
 builder.Services.AddAuthorization(options =>
 {
-    options.AddPolicy("TenantAdmin", policy => policy.RequireRole("TenantAdmin"));
+    options.AddPolicy("TenantAdmin", policy => policy.RequireRole("Tenant Admin"));
     // options.FallbackPolicy = new AuthorizationPolicyBuilder()
     //     .RequireAuthenticatedUser()
     //     .Build();

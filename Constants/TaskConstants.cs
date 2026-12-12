@@ -7,3 +7,11 @@ public enum CrmTaskPriority
     High = 3,
     Urgent = 4
 }
+
+public enum CrmTaskStatus
+{
+    Pending = 1,
+    InProgress = 2,
+    Completed = 3,
+    Cancelled = 4
+}

@@ -29,3 +29,9 @@ public static class RoleConstants
     public const int TenantAdminId = 2;
     public const int PlatformAdminId = 3;
 }
+
+public enum RoleScope
+{
+    Platform = 1,
+    Tenant = 2
+}

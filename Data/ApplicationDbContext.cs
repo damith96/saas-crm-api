@@ -35,38 +35,33 @@ public class ApplicationDbContext : DbContext
 
         modelBuilder.Entity<Company>()
             .HasQueryFilter(c =>
-                _tenantContext.TenantId.HasValue &&
-                c.TenantId == _tenantContext.TenantId.Value &&
+                c.TenantId == _tenantContext.TenantId &&
                 !c.IsDeleted
             );
 
         modelBuilder.Entity<Contact>()
             .HasQueryFilter(c =>
-                _tenantContext.TenantId.HasValue &&
-                c.Company.TenantId == _tenantContext.TenantId.Value &&
+                c.Company.TenantId == _tenantContext.TenantId &&
                 !c.Company.IsDeleted &&
                 !c.IsDeleted
             );
 
         modelBuilder.Entity<Deal>()
             .HasQueryFilter(d =>
-                _tenantContext.TenantId.HasValue &&
-                d.Company.TenantId == _tenantContext.TenantId.Value &&
+                d.Company.TenantId == _tenantContext.TenantId &&
                 !d.Company.IsDeleted &&
                 !d.IsDeleted
             );
 
         modelBuilder.Entity<CrmTask>()
         .HasQueryFilter(t =>
-            _tenantContext.TenantId.HasValue &&
-            t.Company.TenantId == _tenantContext.TenantId.Value &&
+            t.Company.TenantId == _tenantContext.TenantId &&
             !t.Company.IsDeleted &&
             !t.IsDeleted);
 
         modelBuilder.Entity<Activity>()
         .HasQueryFilter(a =>
-            _tenantContext.TenantId.HasValue &&
-            a.Company.TenantId == _tenantContext.TenantId.Value &&
+            a.Company.TenantId == _tenantContext.TenantId &&
             !a.Company.IsDeleted &&
             !a.IsDeleted);
 

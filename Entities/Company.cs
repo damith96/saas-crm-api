@@ -8,6 +8,7 @@ public sealed class Company : BaseEntity
     public int TenantId { get; set; }
 
     public string Name { get; set; } = string.Empty;
+    public string? CompanyCode { get; set; }
 
     public string? LegalName { get; set; }
 
@@ -15,6 +16,7 @@ public sealed class Company : BaseEntity
 
     public string? Industry { get; set; }
 
+    public string BusinessPhoneNumber { get; set; } = string.Empty;
     public string? PhoneNumber { get; set; }
 
     public string? Email { get; set; }

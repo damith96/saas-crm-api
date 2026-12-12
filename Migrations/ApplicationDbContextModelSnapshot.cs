@@ -105,12 +105,19 @@ namespace VertexCRM.Migrations
                         .HasMaxLength(250)
                         .HasColumnType("character varying(250)");
 
+                    b.Property<string>("BusinessPhoneNumber")
+                        .IsRequired()
+                        .HasColumnType("text");
+
                     b.Property<string>("ChangedBy")
                         .HasColumnType("text");
 
                     b.Property<string>("City")
                         .HasMaxLength(100)
                         .HasColumnType("character varying(100)");
+
+                    b.Property<string>("CompanyCode")
+                        .HasColumnType("text");
 
                     b.Property<string>("CountryCode")
                         .HasMaxLength(2)

@@ -38,37 +38,113 @@ public class AuthService : IAuthService
 
     public async Task<AuthResponseDTO> RegisterUser(RegisterRequestDTO request)
     {
-        // AppException(Conflict) — email already taken
+        //Check whether the email is already registered
+        var normalizedEmail = request.Email.Trim().ToLowerInvariant();
+
         var emailExists = await _context.Users
-            .AnyAsync(x => x.Email == request.Email);
+            .AnyAsync(x => x.Email == normalizedEmail);
 
         if (emailExists)
-            throw new AppException(HttpStatusCode.Conflict, "Email is already registered.");
-
-        var user = new User
         {
-            FirstName = request.FirstName,
-            LastName = request.LastName,
-            Email = request.Email,
-            Status = UserStatus.Pending,
-            RoleId = RoleConstants.MemberId,   // default role — seeded in RoleConfiguration
-            CreatedOn = DateTime.UtcNow,
-            IsActive = true
-        };
+            throw new AppException(
+                HttpStatusCode.Conflict,
+                "Email is already registered."
+            );
+        }
 
-        user.PasswordHash = _passwordHasher.HashPassword(user, request.Password);
+        //Begin transaction
+        await using var transaction =
+            await _context.Database.BeginTransactionAsync();
 
-        _context.Users.Add(user);
-
-        await _context.SaveChangesAsync();
-
-        return new AuthResponseDTO
+        try
         {
-            UserId = user.Id,
-            FirstName = user.FirstName,
-            LastName = user.LastName,
-            Email = user.Email
-        };
+            //Create first Tenant Admin
+            var now = DateTime.UtcNow;
+
+            var user = new User
+            {
+                FirstName = request.FirstName.Trim(),
+                LastName = request.LastName.Trim(),
+                Email = normalizedEmail,
+                RoleId = RoleConstants.TenantAdminId,
+                Status = UserStatus.Active,
+                CreatedOn = now,
+            };
+
+            user.PasswordHash =
+                _passwordHasher.HashPassword(user, request.Password);
+
+            _context.Users.Add(user);
+
+            await _context.SaveChangesAsync();
+
+
+            //Create Tenant
+            var tenant = new Tenant
+            {
+                Name = request.OrganizationName.Trim(),
+                Status = TenantStatus.Active,
+                CreatedOn = now,
+                UpdatedOn = now,
+                CreatedByUserId = user.Id
+            };
+
+            _context.Tenants.Add(tenant);
+
+            await _context.SaveChangesAsync();
+
+
+            // Link the user to the tenant
+            user.TenantId = tenant.Id;
+            await _context.SaveChangesAsync();
+
+            //Generate a unique Company Code
+            var companyCode = await GenerateCompanyCode(request.OrganizationName, tenant.Id);
+
+            // 6. Create initial Company
+            var company = new Company
+            {
+                TenantId = tenant.Id,
+                Name = request.OrganizationName.Trim(),
+                CompanyCode = companyCode,
+                BusinessPhoneNumber = request.BusinessPhoneNumber.Trim(),
+                CreatedByUserId = user.Id,
+                //AllowTransferStock = false,
+                CreatedOn = now
+            };
+
+            await _context.Companies.AddAsync(company);
+
+            await _context.SaveChangesAsync();
+
+            //Give Tenant Admin access to the initial Company
+            var userCompany = new UserCompany
+            {
+                UserId = user.Id,
+                CompanyId = company.Id,
+                AssignedByUserId = user.Id,
+            };
+
+            await _context.UserCompanies.AddAsync(userCompany);
+
+            await _context.SaveChangesAsync();
+
+            //Commit transaction
+            await transaction.CommitAsync();
+
+            return new AuthResponseDTO
+            {
+                UserId = user.Id,
+                FirstName = user.FirstName,
+                LastName = user.LastName,
+                Email = user.Email
+            };
+        }
+        catch
+        {
+            await transaction.RollbackAsync();
+            throw;
+        }
     }
 
     public async Task<AuthResponseDTO> LoginUser(LoginRequestDTO request)
@@ -302,5 +378,22 @@ public class AuthService : IAuthService
         var randomBytes = RandomNumberGenerator.GetBytes(64);
 
         return Convert.ToBase64String(randomBytes);
+    }
+
+    private async Task<string> GenerateCompanyCode(string companyName, int tenantId)
+    {
+        if (string.IsNullOrWhiteSpace(companyName))
+            throw new ArgumentException("Company name cannot be null or whitespace.", nameof(companyName));
+
+        var prefix = companyName.Trim()[0]
+            .ToString()
+            .ToUpperInvariant();
+
+        var existingCount = await _context.Companies
+            .IgnoreQueryFilters()
+            .Where(c => c.TenantId == tenantId && c.CompanyCode != null && c.CompanyCode.StartsWith($"{prefix}-"))
+            .CountAsync();
+
+        return $"{prefix}-{existingCount + 1:D3}";
     }
 }

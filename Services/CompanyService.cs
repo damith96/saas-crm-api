@@ -83,7 +83,7 @@ public sealed class CompanyService : ICompanyService
 
         return new PaginatedResponseDTO<CompanyListResponseDTO>
         {
-            Data = companies,
+            Results = companies,
             Page = request.Page,
             PageSize = request.PageSize,
             TotalRecords = totalRecords,
